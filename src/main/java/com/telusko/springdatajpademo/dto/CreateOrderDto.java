@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// Request body for creating an order; the user comes from the URL
+// Request body for creating an order; the user comes from the JWT
 @Getter
 @Setter
 @NoArgsConstructor

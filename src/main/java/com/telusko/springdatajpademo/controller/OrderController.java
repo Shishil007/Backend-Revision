@@ -12,26 +12,50 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/users/{userId}/orders")
+@RequestMapping("/api/v1/orders")
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService service;
 
-    @GetMapping
-    public List<OrderDto> getAllOrdersForUser(@PathVariable Long userId) {
-        return service.getAllOrdersForUser(userId);
+    //-------------------User Scoped------------------------
+
+    @GetMapping("/my")
+    public List<OrderDto> getAllOrdersForUser() {
+        return service.getAllOrdersForUser();
     }
 
     @PostMapping
-    public ResponseEntity<OrderDto> addNewOrder(@PathVariable Long userId, @Valid @RequestBody CreateOrderDto dto) {
+    public ResponseEntity<OrderDto> addNewOrder(@Valid @RequestBody CreateOrderDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.addNewOrder(userId, dto));
+                .body(service.addNewOrder(dto));
     }
 
-    @GetMapping("/{orderId}")
+    @GetMapping("/my/{orderId}")
+    public OrderDto getOrderById(@PathVariable Long orderId) {
+        return service.getOrderById(orderId);
+    }
+    //----------------- Admin Scoped ------------------------
+
+    @GetMapping()
+    public List<OrderDto> getAllOrders() {
+        return service.getAllOrders();
+    }
+
+    @GetMapping("/user/{userId}")
+    public List<OrderDto> getAllOrdersByUserId(@PathVariable Long userId) {
+        return service.getAllOrdersByUserId(userId);
+    }
+
+    @GetMapping("/user/{userId}/{orderId}")
     public OrderDto getOrderById(@PathVariable Long userId, @PathVariable Long orderId) {
         return service.getOrderById(userId, orderId);
+    }
+
+    @DeleteMapping("/{orderId}")
+    public ResponseEntity<Void> deleteOrderById(@PathVariable Long orderId) {
+        service.deleteOrderById(orderId);
+        return ResponseEntity.noContent().build();
     }
 
 }

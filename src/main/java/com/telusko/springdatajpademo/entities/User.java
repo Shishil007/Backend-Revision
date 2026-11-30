@@ -1,10 +1,7 @@
 package com.telusko.springdatajpademo.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.telusko.springdatajpademo.enums.Role;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -22,5 +19,10 @@ public class User {
     private String name;
     @Email(message = "Email is not valid")
     @NotBlank(message = "Email is required")
+    @Column(unique = true, nullable = false)
     private String email;
+    @Column(nullable = false)
+    private String password;
+    @Enumerated(EnumType.STRING)
+    private Role role;
 }

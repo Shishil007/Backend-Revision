@@ -1,6 +1,5 @@
 package com.telusko.springdatajpademo.dto;
 
-import com.telusko.springdatajpademo.entities.User;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,5 +12,5 @@ import lombok.Setter;
 public class OrderDto {
     private Long id;
     private String productName;
-    private User user;
+    private UserDto userDto;
 }

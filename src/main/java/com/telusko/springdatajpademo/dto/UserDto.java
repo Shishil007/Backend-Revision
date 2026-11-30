@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// Response sent back to the client
 @Getter
 @Setter
 @NoArgsConstructor
