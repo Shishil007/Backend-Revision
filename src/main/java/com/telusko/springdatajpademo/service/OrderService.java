@@ -4,13 +4,19 @@ import com.telusko.springdatajpademo.dto.CreateOrderDto;
 import com.telusko.springdatajpademo.dto.OrderDto;
 import com.telusko.springdatajpademo.dto.UserDto;
 import com.telusko.springdatajpademo.entities.Order;
+import com.telusko.springdatajpademo.entities.Product;
 import com.telusko.springdatajpademo.entities.User;
+import com.telusko.springdatajpademo.exception.InsufficientStockException;
 import com.telusko.springdatajpademo.exception.OrderNotFoundException;
+import com.telusko.springdatajpademo.exception.ProductNotFoundException;
 import com.telusko.springdatajpademo.repositories.OrderRepository;
+import com.telusko.springdatajpademo.repositories.ProductRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -19,6 +25,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final UserService userService;
+    private final ProductRepository productRepository;
 
     //------------------- User Scoped -----------------------
     public List<OrderDto> getAllOrdersForUser() {
@@ -29,17 +36,28 @@ public class OrderService {
                 .toList();
     }
 
+    // all-or-nothing: if saving the order fails, the stock change is rolled back too
     @Transactional
+    @CacheEvict(value = "productList", allEntries = true)   // stock changed
     public OrderDto addNewOrder(CreateOrderDto dto) {
         User u = userService.getLoggedInUser();
 
+        // only active (not deactivated) products can be ordered
+        Product product = productRepository.findByIdAndActiveTrue(dto.getProductId())
+                .orElseThrow(() -> new ProductNotFoundException("Product with given id not found"));
+
+        if (product.getStock() < dto.getQuantity()) {
+            throw new InsufficientStockException("Only " + product.getStock() + " left in stock");
+        }
+        product.setStock(product.getStock() - dto.getQuantity());
+
         Order o = new Order();
-        o.setProductName(dto.getProductName());
+        o.setProduct(product);
+        o.setQuantity(dto.getQuantity());
+        o.setPriceAtPurchase(product.getPrice());   // snapshot: later price changes do not affect this order
         o.setUser(u);
 
-        Order saved = orderRepository.save(o);
-
-        return toDto(saved);
+        return toDto(orderRepository.save(o));
     }
 
     public OrderDto getOrderById(Long orderId) {
@@ -85,7 +103,16 @@ public class OrderService {
 
     private OrderDto toDto(Order o) {
         User u = o.getUser();
-        return new OrderDto(o.getId(), o.getProductName(), new UserDto(u.getId(), u.getName(), u.getEmail()));
+        Product p = o.getProduct();
+        return OrderDto.builder()
+                .id(o.getId())
+                .productId(p.getId())
+                .productName(p.getProductName())
+                .quantity(o.getQuantity())
+                .priceAtPurchase(o.getPriceAtPurchase())
+                .totalPrice(o.getPriceAtPurchase().multiply(BigDecimal.valueOf(o.getQuantity())))
+                .userDto(new UserDto(u.getId(), u.getName(), u.getEmail()))
+                .build();
     }
 
 }

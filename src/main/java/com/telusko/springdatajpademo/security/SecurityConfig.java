@@ -41,6 +41,11 @@ public class SecurityConfig {
 
                                 //Admin User Management
                                 .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
+
+                                //Products: the specific admin path must come before the /** wildcard
+                                .requestMatchers(HttpMethod.GET, "/api/v1/products/admin").hasRole("ADMIN")
+                                .requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/**").hasAnyRole("USER", "ADMIN")
+                                .requestMatchers("/api/v1/products/**").hasRole("ADMIN")
                                 .anyRequest().authenticated()
                 )
                 // no/invalid token -> 401 (default would be an empty 403)
